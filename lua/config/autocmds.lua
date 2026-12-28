@@ -7,6 +7,112 @@
 -- Or remove existing autocmds by their group name (which is prefixed with `lazyvim_` for the defaults)
 -- e.g. vim.api.nvim_del_augroup_by_name("lazyvim_wrap_spell")
 
+---@param buffer integer
+---@return string? root
+local function find_lsp_root(buffer)
+	for _, client in ipairs(vim.lsp.get_clients({ bufnr = buffer })) do
+		if
+			client.root_dir
+			---@diagnostic disable-next-line: undefined-field
+			and client.config.filetypes
+			---@diagnostic disable-next-line: undefined-field
+			and vim.list_contains(client.config.filetypes, vim.bo[buffer].filetype)
+		then
+			return client.root_dir
+		end
+	end
+end
+
+local root_markers = {
+	".project-root",
+	{ ".git", ".jj", ".hg", ".svn" },
+	"pubspec.yaml",
+	{
+		"package-lock.json",
+		"pnpm-lock.yaml",
+		"pnpm-workspace.yaml",
+		"yarn.lock",
+		"bun.lock",
+		"bun.lockb",
+		"lerna.json",
+		"nx.json",
+		"go.work",
+		"Cargo.lock",
+		"uv.lock",
+		"poetry.lock",
+		"mvnw",
+		"gradlew",
+		"settings.gradle",
+		"settings.gradle.kts",
+		"lazy-lock.json",
+		"nvim-pack-lock.json",
+	},
+	{
+		"package.json",
+		"tsconfig.json",
+		"jsconfig.json",
+		"deno.json",
+		"deno.jsonc",
+		"pyproject.toml",
+		"setup.py",
+		"setup.cfg",
+		"Pipfile",
+		"requirements.txt",
+		"pyrightconfig.json",
+		"Cargo.toml",
+		"go.mod",
+		"pom.xml",
+		"build.gradle",
+		"build.gradle.kts",
+		"build.xml",
+		".luarc.json",
+		".luarc.jsonc",
+		".neoconf.json",
+		"neoconf.json",
+		".stylua.toml",
+		"stylua.toml",
+		".luacheckrc",
+		"selene.toml",
+	},
+	{ ".clangd", "compile_commands.json", "compile_flags.txt" },
+	{ "CMakeLists.txt", "meson.build", "configure.ac", "Makefile" },
+}
+
+---@param buffer integer
+---@return string? root
+local function find_marker_root(buffer)
+	return vim.fs.root(buffer, root_markers)
+end
+
+---@param buffer integer
+---@return string? root
+local function find_root(buffer)
+	return find_lsp_root(buffer) or find_marker_root(buffer)
+end
+
+---@param buffer integer
+local function set_root(buffer)
+	if vim.v.vim_did_enter == 0 or buffer ~= vim.api.nvim_get_current_buf() then
+		return
+	end
+
+	if vim.bo[buffer].buftype ~= "" then
+		return
+	end
+
+	local root = find_root(buffer)
+	if root and root ~= vim.fn.getcwd() and root ~= vim.env.HOME and vim.fn.isdirectory(root) == 1 then
+		vim.api.nvim_set_current_dir(root)
+	end
+end
+
+vim.api.nvim_create_autocmd({ "BufEnter", "LspAttach" }, {
+	group = vim.api.nvim_create_augroup("tsknvim_auto_cd_to_project_root", { clear = true }),
+	callback = function(args)
+		set_root(args.buf)
+	end,
+})
+
 vim.g.tsknvim_in_focus = true
 if not vim.g.tsknvim_performance then
 	vim.api.nvim_create_autocmd("FocusGained", {

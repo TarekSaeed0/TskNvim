@@ -158,7 +158,7 @@ local modified = {
 	condition = function(self)
 		return vim.api.nvim_get_option_value("modified", { buf = self.buffer })
 	end,
-	update = { "BufModifiedSet", "BufEnter", "BufLeave" },
+	update = { "OptionSet", "BufEnter", "BufLeave" },
 }
 
 local readonly = {
@@ -195,7 +195,7 @@ local close_button = {
 	condition = function(self)
 		return not vim.api.nvim_get_option_value("modified", { buf = self.buffer })
 	end,
-	update = { "BufModifiedSet", "BufEnter", "BufLeave", "FocusGained", "FocusLost" },
+	update = { "OptionSet", "BufEnter", "BufLeave", "FocusGained", "FocusLost" },
 }
 
 local buffer_template = {
@@ -247,7 +247,7 @@ local buffer_template = {
 	update = {
 		"BufEnter",
 		"BufLeave",
-		"BufModifiedSet",
+		"OptionSet",
 		"BufWritePost",
 		"DirChanged",
 		"VimResized",
@@ -487,7 +487,7 @@ local buffers = {
 			"BufDelete",
 			"BufEnter",
 			"BufLeave",
-			"BufModifiedSet",
+			"OptionSet",
 			"BufWritePost",
 			"DirChanged",
 			"VimResized",

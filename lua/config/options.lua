@@ -28,4 +28,6 @@ vim.opt.winborder = "rounded"
 vim.opt.fillchars:append({ foldopen = "", foldclose = "", msgsep = "─" })
 vim.opt.listchars:append({ tab = "   " })
 
+vim.g.omni_sql_no_default_maps = true
+
 require("config.usercmds")

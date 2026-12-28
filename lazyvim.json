@@ -1,26 +1,46 @@
 {
   "extras": [
-    "lazyvim.plugins.extras.ai.codeium",
     "lazyvim.plugins.extras.coding.neogen",
-    "lazyvim.plugins.extras.coding.nvim-cmp",
     "lazyvim.plugins.extras.dap.core",
+    "lazyvim.plugins.extras.editor.refactoring",
+    "lazyvim.plugins.extras.editor.snacks_explorer",
+    "lazyvim.plugins.extras.editor.snacks_picker",
     "lazyvim.plugins.extras.formatting.prettier",
+    "lazyvim.plugins.extras.lang.angular",
+    "lazyvim.plugins.extras.lang.dart",
+    "lazyvim.plugins.extras.lang.docker",
+    "lazyvim.plugins.extras.lang.go",
     "lazyvim.plugins.extras.lang.json",
     "lazyvim.plugins.extras.lang.markdown",
+    "lazyvim.plugins.extras.lang.sql",
+    "lazyvim.plugins.extras.lang.tailwind",
     "lazyvim.plugins.extras.lang.toml",
     "lazyvim.plugins.extras.lang.typescript",
-    "lazyvim.plugins.extras.util.project",
-    "plugins.extras.editor.heirline",
-    "plugins.extras.editor.telescope",
+    "lazyvim.plugins.extras.lang.yaml",
+    "lazyvim.plugins.extras.linting.eslint",
+    "lazyvim.plugins.extras.util.mini-hipatterns",
+    "plugins.extras.coding.comment",
+    "plugins.extras.coding.git",
+    "plugins.extras.editor.abolish",
+    "plugins.extras.editor.competitest",
+    "plugins.extras.editor.harper",
     "plugins.extras.editor.ufo",
     "plugins.extras.lang.bash",
     "plugins.extras.lang.clangd",
     "plugins.extras.lang.css",
+    "plugins.extras.lang.csv",
+    "plugins.extras.lang.flutter",
     "plugins.extras.lang.html",
-    "plugins.extras.lang.xml"
+    "plugins.extras.lang.java",
+    "plugins.extras.lang.jupyter",
+    "plugins.extras.lang.xml",
+    "plugins.extras.lang.zsh",
+    "plugins.extras.ui.heirline"
   ],
+  "install_version": 7,
   "news": {
-    "NEWS.md": "10960"
+    "NEWS.md": "11866",
+    "doc/news.txt": "24170"
   },
-  "version": 7
+  "version": 8
 }

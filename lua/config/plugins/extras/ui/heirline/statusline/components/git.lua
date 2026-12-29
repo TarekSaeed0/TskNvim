@@ -75,7 +75,6 @@ local git = {
 			return vim.b.gitsigns_status_dict
 		end,
 	},
-	-- FIX: temporarily disabled because I don't know how to add both GitSignsUpdate and BufEnter
 	update = {
 		"User",
 		pattern = { "GitSignsUpdate", "GitSignsChanged" },

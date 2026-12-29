@@ -1,14 +1,3 @@
--- HACK: diagnostic floating windows not dimming correctly
-local open_float = vim.diagnostic.open_float
----@diagnostic disable-next-line: duplicate-set-field
-vim.diagnostic.open_float = function(opts)
-	local float_bufnr, win_id = open_float(opts)
-	if win_id then
-		vim.api.nvim_set_option_value("winhighlight", "NormalFloat:NormalFloat", { win = win_id })
-	end
-	return float_bufnr, win_id
-end
-
 return {
 	{
 		"folke/tokyonight.nvim",

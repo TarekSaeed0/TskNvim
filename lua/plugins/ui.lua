@@ -125,6 +125,9 @@ return {
 			},
 			notifier = {
 				margin = { right = 0 },
+				filter = function(notification)
+					return vim.g.tsknvim_notifications ~= false or notification.level == "error"
+				end,
 			},
 			picker = {
 				---@diagnostic disable-next-line: missing-fields
@@ -153,6 +156,7 @@ return {
 					signcolumn = false,
 					foldcolumn = false,
 					tmuxstatusbar = false,
+					notifications = false,
 				},
 			},
 			styles = {
@@ -178,9 +182,8 @@ return {
 			},
 		},
 		config = function(_, opts)
-			-- HACK: remove empty space after icon
-			---@param self snacks.dashboard
-			---@param item snacks.dashboard.Item
+			-- HACK: Snacks hardcodes 1 cell of padding after the icon and before the key,
+			-- which is why this override is needed.
 			---@diagnostic disable-next-line: inject-field
 			require("snacks.dashboard").Dashboard.format = function(self, item)
 				local width = item.indent or 0
@@ -310,39 +313,41 @@ return {
 				})
 			end
 
-			-- FIX: find a way to get this working
-			local notifications_enabled = true
+			local mute_route
 			Snacks.toggle
 				.new({
 					id = "notifications",
 					name = "Notifications",
 					get = function()
-						return notifications_enabled
+						return vim.g.tsknvim_notifications ~= false
 					end,
 					set = function(state)
-						notifications_enabled = state
+						vim.g.tsknvim_notifications = state
+						if not state then
+							Snacks.notifier.hide()
+						end
+
+						if not LazyVim.is_loaded("noice.nvim") then
+							return
+						end
 
 						local router = require("noice.message.router")
-
-						local router_disable = {
-							filter = {
-								any = {
-									{
-										event = "msg_show",
-									},
-									{
-										event = "lsp",
+						if state then
+							router._routes = vim.tbl_filter(function(route)
+								return route ~= mute_route
+							end, router._routes)
+						else
+							mute_route = router.add({
+								filter = {
+									any = {
+										{
+											event = "msg_show",
+											["not"] = { any = { { kind = { "confirm", "confirm_sub" } }, { error = true } } },
+										},
+										{ event = "lsp" },
 									},
 								},
-							},
-							opts = { skip = true },
-						}
-
-						if state then
-							table.remove(router._routes, 1)
-						else
-							table.insert(router._routes, 1, router_disable)
-							Snacks.notifier.hide()
+							}, 1)
 						end
 					end,
 				})
@@ -435,8 +440,6 @@ return {
 				},
 			}
 
-			--- HACK: for some reason math.random generates the same value
-			--- if we don't manually seed the random number generator here
 			math.randomseed()
 			local header = headers[math.random(#headers)]
 

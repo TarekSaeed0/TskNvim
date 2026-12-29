@@ -184,6 +184,10 @@ if not vim.g.tsknvim_performance then
 
 						local config = vim.api.nvim_win_get_config(window)
 						if config and (config.external or config.relative ~= "") then
+							if highlights.Normal == "NormalC" or highlights.Normal == "NormalNC" then
+								highlights.Normal = nil
+							end
+
 							local highlight = highlights.NormalFloat or highlights.Normal
 							if highlight then
 								while highlight ~= "NormalFloatC" and highlight ~= "NormalFloatNC" do

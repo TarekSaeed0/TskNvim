@@ -10,12 +10,6 @@ return {
 					and vim.bo.buftype ~= "prompt"
 					and vim.b.completion ~= false
 			end,
-			-- FIX: use vim.opt.winborder instead, when more plugins support it
-			completion = {
-				menu = { border = "rounded" },
-				documentation = { window = { border = "rounded" } },
-			},
-			signature = { window = { border = "rounded" } },
 			cmdline = {
 				keymap = {
 					preset = "super-tab",

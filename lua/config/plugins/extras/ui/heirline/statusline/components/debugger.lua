@@ -5,7 +5,7 @@ local debugger = {
 			return "   " .. self.status
 		end,
 		condition = function(self)
-			if not LazyVim.is_loaded("dap.nvim") then
+			if not LazyVim.is_loaded("nvim-dap") then
 				return false
 			end
 

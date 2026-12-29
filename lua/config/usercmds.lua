@@ -83,7 +83,7 @@ local function evalute_expression(expression, environment)
 	function_ = setfenv(function_, environment)
 	local success, result = pcall(function_)
 	if not success or result == nil then
-		vim.notify("Failed to execute:\n " .. result, vim.log.levels.ERROR, { title = "evalute_expression" })
+		vim.notify("Failed to execute:\n " .. tostring(result), vim.log.levels.ERROR, { title = "evalute_expression" })
 		return
 	end
 
@@ -348,6 +348,37 @@ local function create_project(project_path, template_path, arguments)
 	return true
 end
 
+--- Runs the project's .template.lua, if it exists, inside the project's directory
+---@param project_path string
+---@param arguments table<string, string>
+---@return boolean
+local function run_template_init(project_path, arguments)
+	local template_init_path = project_path .. "/.template.lua"
+	if not vim.uv.fs_stat(template_init_path) then
+		return true
+	end
+
+	local template_init_environment =
+		setmetatable(vim.tbl_extend("force", expression_utilities, template_init_utilites, arguments), { __index = _G })
+	local template_init = loadfile(template_init_path, nil, template_init_environment)
+	if not template_init then
+		vim.notify("Failed to load .template.lua", vim.log.levels.ERROR, { title = "create_project" })
+		return false
+	end
+
+	local previous_directory = assert(vim.uv.cwd())
+	vim.uv.chdir(project_path)
+	local success, result = pcall(template_init)
+	vim.uv.chdir(previous_directory)
+
+	if not success or not result then
+		vim.notify("Failed to execute .template.lua", vim.log.levels.ERROR, { title = "create_project" })
+		return false
+	end
+
+	return remove_file(template_init_path)
+end
+
 vim.api.nvim_create_user_command("CreateProject", function(opts)
 	local arguments = {}
 
@@ -368,14 +399,15 @@ vim.api.nvim_create_user_command("CreateProject", function(opts)
 		end
 	end
 
-	local path = arguments.path
-	if not path then
+	if not arguments.path then
 		vim.notify("Path argument is required", vim.log.levels.ERROR, { title = opts.name })
 		return
 	end
 
-	arguments.name = path:match("[^/]+$")
-	if not arguments.name then
+	local path = vim.fs.abspath(vim.fs.normalize(arguments.path))
+	arguments.path = path
+	arguments.name = vim.fs.basename(path)
+	if arguments.name == "" then
 		vim.notify("Name can't be empty", vim.log.levels.ERROR, { title = opts.name })
 		return
 	end
@@ -386,6 +418,11 @@ vim.api.nvim_create_user_command("CreateProject", function(opts)
 		return
 	end
 
+	if not vim.list_contains(get_templates(), template) then
+		vim.notify(('Unknown template "%s"'):format(template), vim.log.levels.ERROR, { title = opts.name })
+		return
+	end
+
 	if vim.uv.fs_stat(path) then
 		vim.notify(('Project "%s" already exists'):format(path), vim.log.levels.ERROR, { title = opts.name })
 		return
@@ -393,44 +430,13 @@ vim.api.nvim_create_user_command("CreateProject", function(opts)
 
 	print(('Creating project "%s" from %s project template\n'):format(path, template))
 
-	local project_path = arguments.path
-	local template_path = templates_path .. "/" .. arguments.template
-	if create_project(project_path, template_path, arguments) then
-		vim.uv.chdir(project_path)
-		local template_init_path = ".template.lua"
-		if vim.uv.fs_stat(template_init_path) then
-			local template_init_environment =
-				setmetatable(vim.tbl_extend("force", expression_utilities, template_init_utilites, arguments), { __index = _G })
-			local template_init = loadfile(template_init_path, nil, template_init_environment)
-			if not template_init then
-				vim.notify("Failed to load .template.lua", vim.log.levels.ERROR, { title = opts.name })
-				vim.uv.chdir("..")
-				remove_directory(arguments.path)
-				return
-			end
-
-			local success, result = pcall(template_init)
-			if not success or not result then
-				vim.notify("Failed to execute .template.lua", vim.log.levels.ERROR, { title = opts.name })
-				vim.uv.chdir("..")
-				remove_directory(arguments.path)
-				return
-			end
-
-			---@diagnostic disable-next-line: redefined-local
-			local success, error_message = vim.uv.fs_unlink(template_init_path)
-			if not success then
-				vim.notify(
-					("Failed to remove file: %s"):format(error_message),
-					vim.log.levels.ERROR,
-					{ title = "create_project" }
-				)
-				return
-			end
-		end
-	else
+	local success = create_project(path, templates_path .. "/" .. template, arguments)
+		and run_template_init(path, arguments)
+	if not success then
 		vim.notify("Failed to create project", vim.log.levels.ERROR, { title = opts.name })
-		remove_directory(arguments.path)
+		if vim.uv.fs_stat(path) then
+			remove_directory(path)
+		end
 	end
 end, {
 	nargs = "+",
@@ -453,6 +459,9 @@ end, {
 					.iter(get_templates())
 					:filter(function(item)
 						return string.sub(item, 1, #value) == value
+					end)
+					:map(function(item)
+						return "template=" .. item
 					end)
 					:totable()
 			end

@@ -77,13 +77,14 @@ local path = {
 local diagnostics = {
 	flexible = 60,
 	init = function(self)
-		self.error_count = #vim.diagnostic.get(self.buffer, { severity = vim.diagnostic.severity.ERROR })
-		self.warning_count = #vim.diagnostic.get(self.buffer, { severity = vim.diagnostic.severity.WARN })
-		self.information_count = #vim.diagnostic.get(self.buffer, { severity = vim.diagnostic.severity.INFO })
-		self.hint_count = #vim.diagnostic.get(self.buffer, { severity = vim.diagnostic.severity.HINT })
+		local counts = vim.diagnostic.count(self.buffer)
+		self.error_count = counts[vim.diagnostic.severity.ERROR] or 0
+		self.warning_count = counts[vim.diagnostic.severity.WARN] or 0
+		self.information_count = counts[vim.diagnostic.severity.INFO] or 0
+		self.hint_count = counts[vim.diagnostic.severity.HINT] or 0
 	end,
 	condition = function(self)
-		return not self.is_active and #vim.diagnostic.get(self.buffer) ~= 0
+		return not self.is_active and next(vim.diagnostic.count(self.buffer)) ~= nil
 	end,
 	update = { "DiagnosticChanged", "BufEnter", "BufLeave" },
 }

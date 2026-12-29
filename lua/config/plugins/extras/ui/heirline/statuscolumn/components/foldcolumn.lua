@@ -1,46 +1,49 @@
 local ffi = require("ffi")
 
+-- copied from Neovim v0.13.0 with every C name prefixed by tsknvim_, because LuaJIT shares one namespace
+-- across plugins and keeps the first declaration of a name.
 ffi.cdef([[
-	// https://github.com/neovim/neovim/blob/b8135a76b71f1af0d708e3dc58ccb58abad59f7c/src/nvim/types_defs.h#L58
-	typedef struct window_S win_T;
-
-	// https://github.com/neovim/neovim/blob/b8135a76b71f1af0d708e3dc58ccb58abad59f7c/src/nvim/types_defs.h#L16
-	typedef int handle_T;
-
-	// https://github.com/neovim/neovim/blob/b8135a76b71f1af0d708e3dc58ccb58abad59f7c/src/nvim/api/private/defs.h#L14
-	// https://github.com/neovim/neovim/blob/b8135a76b71f1af0d708e3dc58ccb58abad59f7c/src/nvim/api/private/defs.h#L84C1-L84C21
-	typedef handle_T Window;
-
-	// https://github.com/neovim/neovim/blob/b8135a76b71f1af0d708e3dc58ccb58abad59f7c/src/nvim/api/private/defs.h#L28
+	// https://github.com/neovim/neovim/blob/v0.13.0/src/nvim/pos_defs.h#L6
+	typedef int32_t tsknvim_linenr_T;
+ 
+	// https://github.com/neovim/neovim/blob/v0.13.0/src/nvim/types_defs.h#L23
+	typedef int tsknvim_handle_T;
+ 
+	// https://github.com/neovim/neovim/blob/v0.13.0/src/nvim/types_defs.h#L67
+	typedef struct tsknvim_window_S tsknvim_win_T;
+ 
+	// REMOTE_TYPE(Window)
+	// https://github.com/neovim/neovim/blob/v0.13.0/src/nvim/api/private/defs.h#L87
+	typedef tsknvim_handle_T tsknvim_Window;
+ 
+	// https://github.com/neovim/neovim/blob/v0.13.0/src/nvim/api/private/defs.h#L31-L35
 	typedef enum {
-		kErrorTypeNone = -1,
-		kErrorTypeException,
-		kErrorTypeValidation,
-	} ErrorType;
-
-	// https://github.com/neovim/neovim/blob/b8135a76b71f1af0d708e3dc58ccb58abad59f7c/src/nvim/api/private/defs.h#L63
+		tsknvim_kErrorTypeNone = -1,
+		tsknvim_kErrorTypeException,
+		tsknvim_kErrorTypeValidation,
+	} tsknvim_ErrorType;
+ 
+	// https://github.com/neovim/neovim/blob/v0.13.0/src/nvim/api/private/defs.h#L66-L69
 	typedef struct {
-		ErrorType type;
+		tsknvim_ErrorType type;
 		char *msg;
-	} Error;
-
-	// https://github.com/neovim/neovim/blob/b8135a76b71f1af0d708e3dc58ccb58abad59f7c/src/nvim/api/private/helpers.c#L316
-	win_T *find_window_by_handle(Window window, Error *err);
-
-	// https://github.com/neovim/neovim/blob/b8135a76b71f1af0d708e3dc58ccb58abad59f7c/src/nvim/pos_defs.h#L6
-	typedef int32_t linenr_T;
-
-	// https://github.com/neovim/neovim/blob/b8135a76b71f1af0d708e3dc58ccb58abad59f7c/src/nvim/fold_defs.h#L7
+	} tsknvim_Error;
+ 
+	// https://github.com/neovim/neovim/blob/v0.13.0/src/nvim/fold_defs.h#L7-L13
 	typedef struct {
-		linenr_T fi_lnum;	///< line number where fold starts
-		int fi_level;			///< level of the fold; when this is zero the
-											///< other fields are invalid
-		int fi_low_level;	///< lowest fold level that starts in the same line
-		linenr_T fi_lines;
-	} foldinfo_T;
-
-	// https://github.com/neovim/neovim/blob/b8135a76b71f1af0d708e3dc58ccb58abad59f7c/src/nvim/fold.c#L308
-	foldinfo_T fold_info(win_T *win, linenr_T lnum);
+		tsknvim_linenr_T fi_lnum;  ///< line number where fold starts
+		int fi_level;              ///< level of the fold; when this is zero the
+		                           ///< other fields are invalid
+		int fi_low_level;          ///< lowest fold level that starts in the same line
+		tsknvim_linenr_T fi_lines;
+	} tsknvim_foldinfo_T;
+ 
+	// https://github.com/neovim/neovim/blob/v0.13.0/src/nvim/fold.c#L304
+	tsknvim_foldinfo_T tsknvim_fold_info(tsknvim_win_T *win, tsknvim_linenr_T lnum) __asm__("fold_info");
+ 
+	// https://github.com/neovim/neovim/blob/v0.13.0/src/nvim/api/private/helpers.c#L279
+	tsknvim_win_T *tsknvim_find_window_by_handle(tsknvim_Window window, tsknvim_Error *err)
+		__asm__("find_window_by_handle");
 ]])
 
 ---@class FoldInfo
@@ -51,26 +54,25 @@ ffi.cdef([[
 
 ---@param winid integer
 ---@param line integer
----@return FoldInfo
+---@return FoldInfo?
 local function fold_info(winid, line)
-	local window = ffi.C.find_window_by_handle(winid, ffi.new("Error"))
-	local info = ffi.C.fold_info(window, line)
+	local error = ffi.new("tsknvim_Error", { type = ffi.C.tsknvim_kErrorTypeNone })
+	local window = ffi.C.tsknvim_find_window_by_handle(winid, error)
+	if window == nil then
+		return
+	end
 
-	local offsets = {
-		fi_lnum = 0,
-		fi_level = 4,
-		fi_low_level = 8,
-		fi_lines = 12,
-	}
+	return ffi.C.tsknvim_fold_info(window, line)
+end
 
-	local bytes = ffi.cast("const uint8_t *", ffi.new("foldinfo_T[1]", info))
-
-	return {
-		fi_lnum = ffi.cast("const linenr_T *", bytes + offsets.fi_lnum)[0],
-		fi_level = ffi.cast("const int *", bytes + offsets.fi_level)[0],
-		fi_low_level = ffi.cast("const int *", bytes + offsets.fi_low_level)[0],
-		fi_lines = ffi.cast("const linenr_T *", bytes + offsets.fi_lines)[0],
-	}
+---@param winid integer
+---@param line integer
+---@return FoldInfo?
+local function fold_info_starting_at(winid, line)
+	local info = fold_info(winid, line)
+	if info and info.fi_level > 0 and info.fi_lnum == line then
+		return info
+	end
 end
 
 local foldcolumn = {
@@ -80,28 +82,26 @@ local foldcolumn = {
 	},
 	provider = function(self)
 		local line = vim.v.lnum
-		local info = fold_info(0, line)
-
-		if info.fi_lnum == line then
-			if info.fi_lines == 0 then
-				return self.fold_open_icon .. " "
-			else
-				return self.fold_closed_icon .. " "
-			end
-		else
+		local info = fold_info_starting_at(0, line)
+		if not info then
 			return "  "
+		end
+
+		if info.fi_lines > 0 then
+			return self.fold_open_icon .. " "
+		else
+			return self.fold_closed_icon .. " "
 		end
 	end,
 	on_click = {
 		callback = function(_, minwid)
 			local line = vim.fn.getmousepos().line
-			local info = fold_info(minwid, line)
-
-			if info.fi_lnum ~= line then
+			local info = fold_info_starting_at(minwid, line)
+			if not info then
 				return
 			end
 
-			if info.fi_lines == 0 then
+			if info.fi_lines > 0 then
 				vim.fn.win_execute(minwid, ("noautocmd %dfoldclose"):format(line))
 			else
 				vim.fn.win_execute(minwid, ("noautocmd %dfoldopen"):format(line))
@@ -113,8 +113,18 @@ local foldcolumn = {
 		end,
 	},
 	condition = function()
-		return vim.opt.foldcolumn:get() ~= "0"
+		return vim.wo.foldcolumn ~= "0"
 	end,
 }
+
+-- NOTE: The FFI is required here and the following isn't used due to %C having its own highlight
+-- that can't be overwriten and using nvim_eval_statusline() doesn't work since it never sets
+-- statuscol.lnum (in src/nvim/api/vim.c), so no line is ever recognized as the start of an open fold.
+--[[ local foldcolumn = {
+	provider = "%C ",
+	condition = function()
+		return vim.wo.foldcolumn ~= "0"
+	end,
+} ]]
 
 return foldcolumn

@@ -162,7 +162,6 @@ return {
 			fvm = true,
 			closing_tags = { highlight = "LspInlayHint" },
 			dev_log = { enabled = false },
-			on_attach = require("lazyvim.plugins.lsp.keymaps").on_attach,
 			capabilities = function(config)
 				local has_cmp, cmp_nvim_lsp = pcall(require, "cmp_nvim_lsp")
 				local has_blink, blink = pcall(require, "blink.cmp")

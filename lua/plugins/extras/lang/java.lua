@@ -5,10 +5,10 @@ return {
 			root = {
 				"build.gradle",
 				"build.gradle.kts",
-				"build.xml", -- Ant
-				"pom.xml", -- Maven
-				"settings.gradle", -- Gradle
-				"settings.gradle.kts", -- Gradle
+				"build.xml",
+				"pom.xml",
+				"settings.gradle",
+				"settings.gradle.kts",
 			},
 		})
 	end,
@@ -22,7 +22,8 @@ return {
 					format = {
 						settings = {
 							url = (function()
-								local config_path = vim.env.XDG_CONFIG_HOME .. "/jdtls-format.xml"
+								local config_home = vim.env.XDG_CONFIG_HOME or vim.fs.normalize("~/.config")
+								local config_path = config_home .. "/jdtls-format.xml"
 								---@diagnostic disable-next-line: inject-field
 								if vim.uv.fs_stat(config_path) then
 									return config_path

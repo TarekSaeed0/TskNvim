@@ -49,7 +49,7 @@ local statuscolumn = {
 		end
 
 		if vim.fn.foldclosed(vim.v.lnum) ~= -1 then
-			if vim.v.lnum == self.cursor_line and vim.opt.cursorline:get() then
+			if vim.v.lnum == self.cursor_line and vim.wo.cursorline then
 				return { bg = "surface0" }
 			else
 				return { fg = "subtext0", bg = "surface0" }
@@ -57,7 +57,7 @@ local statuscolumn = {
 		end
 
 		if vim.v.lnum == self.cursor_line then
-			if not self.visual_range and vim.opt.cursorline:get() then
+			if not self.visual_range and vim.wo.cursorline then
 				return "LineNr"
 			else
 				return "LineNrNC"
@@ -69,13 +69,13 @@ local statuscolumn = {
 		end
 	end,
 	condition = function(self)
-		if vim.opt.buftype:get() == "help" then
+		if vim.bo.buftype == "help" then
 			return false
 		end
 
-		if vim.opt.signcolumn:get():match("yes") then
+		if vim.wo.signcolumn:match("yes") then
 			self.signcolumn = true
-		elseif vim.opt.signcolumn:get():match("no") then
+		elseif vim.wo.signcolumn:match("no") then
 			self.signcolumn = false
 		else
 			local signs = vim.fn.sign_getplaced(vim.fn.bufname(), { group = "*" })
@@ -88,7 +88,7 @@ local statuscolumn = {
 			end
 		end
 
-		return vim.opt.number:get() or self.signcolumn
+		return vim.wo.number or self.signcolumn
 	end,
 }
 

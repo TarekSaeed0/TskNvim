@@ -257,56 +257,58 @@ return {
 				id = "foldcolumn",
 				name = "Fold Column",
 				get = function()
-					return not vim.opt.foldcolumn:get():match("no")
+					return vim.wo.foldcolumn ~= "0"
 				end,
 				set = function(state)
 					if state then
-						vim.opt.foldcolumn = "auto"
+						vim.opt.foldcolumn = "1"
 					else
 						vim.opt.foldcolumn = "0"
 					end
 				end,
 			})
 
-			local function is_tmux_status_bar_shown()
-				local object = vim.system({ "tmux", "show-option", "status" }, { text = true }):wait()
-				return object.code == 0 and object.stdout:match("on")
-			end
+			if vim.env.TMUX and vim.fn.executable("tmux") == 1 then
+				local function is_tmux_status_bar_shown()
+					local object = vim.system({ "tmux", "show-option", "status" }, { text = true }):wait()
+					return object.code == 0 and object.stdout:match("on")
+				end
 
-			local function hide_tmux_status_bar()
-				vim.system({ "tmux", "set", "status", "off" })
-			end
+				local function hide_tmux_status_bar()
+					vim.system({ "tmux", "set", "status", "off" })
+				end
 
-			local function show_tmux_status_bar()
-				vim.system({ "tmux", "set", "status", "on" })
-			end
+				local function show_tmux_status_bar()
+					vim.system({ "tmux", "set", "status", "on" })
+				end
 
-			Snacks.toggle.new({
-				id = "tmuxstatusbar",
-				name = "Tmux Status Bar",
-				get = is_tmux_status_bar_shown,
-				set = function(state)
-					if state then
-						pcall(vim.api.nvim_del_augroup_by_name, "tmux_status_bar_reshow")
-						pcall(vim.api.nvim_del_augroup_by_name, "tmux_status_bar_rehide")
-						show_tmux_status_bar()
-					else
-						hide_tmux_status_bar()
-						vim.api.nvim_create_autocmd({ "VimLeavePre", "FocusLost", "VimSuspend" }, {
-							group = vim.api.nvim_create_augroup("tmux_status_bar_reshow", { clear = true }),
-							callback = function()
-								show_tmux_status_bar()
-								vim.api.nvim_create_autocmd({ "FocusGained", "VimResume" }, {
-									group = vim.api.nvim_create_augroup("tmux_status_bar_rehide", { clear = true }),
-									callback = function()
-										hide_tmux_status_bar()
-									end,
-								})
-							end,
-						})
-					end
-				end,
-			})
+				Snacks.toggle.new({
+					id = "tmuxstatusbar",
+					name = "Tmux Status Bar",
+					get = is_tmux_status_bar_shown,
+					set = function(state)
+						if state then
+							pcall(vim.api.nvim_del_augroup_by_name, "tmux_status_bar_reshow")
+							pcall(vim.api.nvim_del_augroup_by_name, "tmux_status_bar_rehide")
+							show_tmux_status_bar()
+						else
+							hide_tmux_status_bar()
+							vim.api.nvim_create_autocmd({ "VimLeavePre", "FocusLost", "VimSuspend" }, {
+								group = vim.api.nvim_create_augroup("tmux_status_bar_reshow", { clear = true }),
+								callback = function()
+									show_tmux_status_bar()
+									vim.api.nvim_create_autocmd({ "FocusGained", "VimResume" }, {
+										group = vim.api.nvim_create_augroup("tmux_status_bar_rehide", { clear = true }),
+										callback = function()
+											hide_tmux_status_bar()
+										end,
+									})
+								end,
+							})
+						end
+					end,
+				})
+			end
 
 			-- FIX: find a way to get this working
 			local notifications_enabled = true

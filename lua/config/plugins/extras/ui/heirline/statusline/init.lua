@@ -43,7 +43,7 @@ if LazyVim.has("conform.nvim") then
 	table.insert(statusline, formatters)
 end
 
-if LazyVim.has("dap.nvim") then
+if LazyVim.has("nvim-dap") then
 	local debugger = require("config.plugins.extras.ui.heirline.statusline.components.debugger")
 	table.insert(statusline, debugger)
 end

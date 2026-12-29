@@ -113,6 +113,12 @@ vim.api.nvim_create_autocmd({ "BufEnter", "LspAttach" }, {
 	end,
 })
 
+local function set_if_changed(window, name, value)
+	if vim.wo[window][name] ~= value then
+		vim.wo[window][name] = value
+	end
+end
+
 vim.g.tsknvim_in_focus = true
 if not vim.g.tsknvim_performance then
 	vim.api.nvim_create_autocmd("FocusGained", {
@@ -145,19 +151,23 @@ if not vim.g.tsknvim_performance then
 		end,
 	})
 
-	vim.api.nvim_create_autocmd("ColorScheme", {
-		callback = function()
-			---@diagnostic disable-next-line: param-type-mismatch
-			vim.api.nvim_set_hl(0, "NormalC", vim.api.nvim_get_hl(0, { name = "Normal" }))
-			vim.api.nvim_set_hl(0, "Normal", { link = "NormalC" })
-			---@diagnostic disable-next-line: param-type-mismatch
-			vim.api.nvim_set_hl(0, "NormalFloatC", vim.api.nvim_get_hl(0, { name = "NormalFloat" }))
-			---@diagnostic disable-next-line: param-type-mismatch
-			vim.api.nvim_set_hl(0, "NormalFloatNC", vim.api.nvim_get_hl(0, { name = "NormalNC" }))
-			---@diagnostic disable-next-line: param-type-mismatch
-			vim.api.nvim_set_hl(0, "NormalFloat", { link = "NormalFloatC" })
-		end,
-	})
+	local function define_highlight_groups()
+		---@diagnostic disable-next-line: param-type-mismatch
+		vim.api.nvim_set_hl(0, "NormalC", vim.api.nvim_get_hl(0, { name = "Normal" }))
+		vim.api.nvim_set_hl(0, "Normal", { link = "NormalC" })
+		---@diagnostic disable-next-line: param-type-mismatch
+		vim.api.nvim_set_hl(0, "NormalFloatC", vim.api.nvim_get_hl(0, { name = "NormalFloat" }))
+		---@diagnostic disable-next-line: param-type-mismatch
+		vim.api.nvim_set_hl(0, "NormalFloatNC", vim.api.nvim_get_hl(0, { name = "NormalNC" }))
+		---@diagnostic disable-next-line: param-type-mismatch
+		vim.api.nvim_set_hl(0, "NormalFloat", { link = "NormalFloatC" })
+	end
+
+	vim.api.nvim_create_autocmd("ColorScheme", { callback = define_highlight_groups })
+	if vim.g.colors_name then
+		define_highlight_groups()
+	end
+
 	vim.defer_fn(function()
 		vim.api.nvim_set_decoration_provider(
 			vim.api.nvim_create_namespace("tsknvim_highlight_non_current_floating_windows"),
@@ -201,24 +211,18 @@ if not vim.g.tsknvim_performance then
 						end
 
 						highlights.LineNr = (window == current_window and vim.g.tsknvim_in_focus) and "LineNrC" or "LineNrNC"
-						if vim.api.nvim_get_option_value("number", { win = window }) then
-							vim.api.nvim_set_option_value(
-								"relativenumber",
-								(window == current_window and vim.g.tsknvim_in_focus),
-								{ win = window }
-							)
+						if vim.wo[window].number then
+							set_if_changed(window, "relativenumber", window == current_window and vim.g.tsknvim_in_focus)
 						end
 
-						vim.api.nvim_set_option_value(
-							"winhighlight",
-							vim
-								.iter(highlights)
-								:map(function(key, value)
-									return key .. ":" .. value
-								end)
-								:join(","),
-							{ win = window }
-						)
+						local winhighlight = vim
+							.iter(highlights)
+							:map(function(key, value)
+								return key .. ":" .. value
+							end)
+							:totable()
+						table.sort(winhighlight)
+						set_if_changed(window, "winhighlight", table.concat(winhighlight, ","))
 
 						::skip_window::
 					end
@@ -227,53 +231,51 @@ if not vim.g.tsknvim_performance then
 		)
 	end, 0)
 
-	vim.api.nvim_create_autocmd("VimEnter", {
-		callback = function()
-			local virtual_line = { { "" } }
-			local virtual_lines = {}
-			for _, window in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
-				if vim.api.nvim_get_option_value("number", { win = window }) then
-					local buffer = vim.api.nvim_win_get_buf(window)
-					for _ = #virtual_lines, vim.api.nvim_win_get_height(window) do
-						table.insert(virtual_lines, virtual_line)
-					end
-					vim.api.nvim_buf_set_extmark(
-						buffer,
-						vim.api.nvim_create_namespace("tsknvim_continue_statuscolumn_after_end_of_buffer"),
-						math.max(0, vim.api.nvim_buf_line_count(buffer) - 1),
-						-1,
-						{ id = 1, virt_lines = virtual_lines }
-					)
-				end
+	local function continue_statuscolumn()
+		local namespace = vim.api.nvim_create_namespace("tsknvim_continue_statuscolumn_after_end_of_buffer")
+		local virtual_line = { { "" } }
+		local virtual_lines = {}
+
+		local function fill(window, buffer)
+			if not vim.wo[window].number then
+				return
 			end
-			vim.defer_fn(function()
-				vim.api.nvim_set_decoration_provider(
-					vim.api.nvim_create_namespace("tsknvim_continue_statuscolumn_after_end_of_buffer"),
-					{
-						on_win = function(_, window, buffer)
-							if vim.api.nvim_get_option_value("number", { win = window }) then
-								vim.defer_fn(function()
-									if vim.api.nvim_win_is_valid(window) and vim.api.nvim_buf_is_valid(buffer) then
-										for _ = #virtual_lines, vim.api.nvim_win_get_height(window) do
-											table.insert(virtual_lines, virtual_line)
-										end
-										vim.api.nvim_buf_set_extmark(
-											buffer,
-											vim.api.nvim_create_namespace("tsknvim_continue_statuscolumn_after_end_of_buffer"),
-											math.max(0, vim.api.nvim_buf_line_count(buffer) - 1),
-											-1,
-											{ id = 1, virt_lines = virtual_lines }
-										)
-									end
-								end, 0)
-							end
-						end,
-					}
-				)
-			end, 0)
-		end,
-		once = true,
-	})
+
+			for _ = #virtual_lines, vim.api.nvim_win_get_height(window) do
+				table.insert(virtual_lines, virtual_line)
+			end
+
+			local last_line = math.max(0, vim.api.nvim_buf_line_count(buffer) - 1)
+			local mark = vim.api.nvim_buf_get_extmark_by_id(buffer, namespace, 1, { details = true })
+			if mark[1] == last_line and #mark[3].virt_lines >= #virtual_lines then
+				return
+			end
+
+			vim.api.nvim_buf_set_extmark(buffer, namespace, last_line, 0, { id = 1, virt_lines = virtual_lines })
+		end
+
+		for _, window in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+			fill(window, vim.api.nvim_win_get_buf(window))
+		end
+
+		vim.defer_fn(function()
+			vim.api.nvim_set_decoration_provider(namespace, {
+				on_win = function(_, window, buffer)
+					vim.schedule(function()
+						if vim.api.nvim_win_is_valid(window) and vim.api.nvim_buf_is_valid(buffer) then
+							fill(window, buffer)
+						end
+					end)
+				end,
+			})
+		end, 0)
+	end
+
+	if vim.v.vim_did_enter == 1 then
+		continue_statuscolumn()
+	else
+		vim.api.nvim_create_autocmd("VimEnter", { callback = continue_statuscolumn, once = true })
+	end
 else
 	vim.opt.cmdheight = 0
 	vim.api.nvim_create_autocmd("CmdlineEnter", {

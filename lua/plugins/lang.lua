@@ -18,6 +18,12 @@ return {
 		end,
 	},
 	{
+		import = "lazyvim.plugins.extras.lang.go",
+		enabled = function()
+			return vim.fn.executable("go") == 1
+		end,
+	},
+	{
 		import = "lazyvim.plugins.extras.lang.python",
 		enabled = function()
 			return vim.fn.executable("python") == 1

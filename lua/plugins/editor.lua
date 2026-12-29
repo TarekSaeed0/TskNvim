@@ -1,21 +1,5 @@
 return {
 	{
-		"nvim-neo-tree/neo-tree.nvim",
-		enabled = false,
-		opts = {
-			default_component_configs = {
-				icon = {
-					folder_closed = "",
-					folder_open = "",
-					folder_empty = "",
-				},
-				modified = {
-					symbol = "●",
-				},
-			},
-		},
-	},
-	{
 		"lewis6991/gitsigns.nvim",
 		---@module "gitsigns"
 		---@type Gitsigns.Config

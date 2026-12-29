@@ -9,11 +9,12 @@ local numbercolumn = {
 		)
 
 		self.sign = nil
-		for _, extmark in pairs(extmarks) do
+		for _, extmark in ipairs(extmarks) do
 			local sign = extmark[4]
 			if
 				sign
 				and sign.sign_text
+				and sign.sign_hl_group
 				and sign.sign_hl_group:match("^Dap")
 				and (not self.sign or (self.sign.priority < sign.priority))
 			then
@@ -24,14 +25,16 @@ local numbercolumn = {
 	provider = function(self)
 		if self.sign then
 			return "%=" .. self.sign.sign_text
-		elseif vim.opt.relativenumber:get() and vim.v.relnum ~= 0 then
+		elseif vim.wo.relativenumber and vim.v.relnum ~= 0 then
 			return "%=" .. tostring(vim.v.relnum) .. " "
 		else
 			return "%=" .. tostring(vim.v.lnum) .. " "
 		end
 	end,
 	hl = function(self)
-		return self.sign and { fg = vim.api.nvim_get_hl(0, { name = self.sign.sign_hl_group }).fg }
+		return self.sign
+			and self.sign.sign_hl_group
+			and { fg = vim.api.nvim_get_hl(0, { name = self.sign.sign_hl_group }).fg }
 	end,
 	on_click = {
 		callback = function()
@@ -44,7 +47,7 @@ local numbercolumn = {
 		name = "heirline_toggle_breakpoint",
 	},
 	condition = function()
-		return vim.opt.number:get() or vim.opt.relativenumber:get()
+		return vim.wo.number or vim.wo.relativenumber
 	end,
 }
 

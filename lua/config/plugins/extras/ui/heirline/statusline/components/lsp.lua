@@ -1,10 +1,11 @@
 local lsp = {
 	{
 		init = function(self)
-			self.error_count = #vim.diagnostic.get(0, { severity = vim.diagnostic.severity.ERROR })
-			self.warning_count = #vim.diagnostic.get(0, { severity = vim.diagnostic.severity.WARN })
-			self.information_count = #vim.diagnostic.get(0, { severity = vim.diagnostic.severity.INFO })
-			self.hint_count = #vim.diagnostic.get(0, { severity = vim.diagnostic.severity.HINT })
+			local counts = vim.diagnostic.count(0)
+			self.error_count = counts[vim.diagnostic.severity.ERROR] or 0
+			self.warning_count = counts[vim.diagnostic.severity.WARN] or 0
+			self.information_count = counts[vim.diagnostic.severity.INFO] or 0
+			self.hint_count = counts[vim.diagnostic.severity.HINT] or 0
 		end,
 		{
 			provider = function(self)
@@ -49,7 +50,7 @@ local lsp = {
 			name = "heirline_diagnostics_callback",
 		},
 		condition = function()
-			return #vim.diagnostic.get(0) ~= 0
+			return next(vim.diagnostic.count(0)) ~= nil
 		end,
 		update = { "DiagnosticChanged", "BufEnter" },
 	},

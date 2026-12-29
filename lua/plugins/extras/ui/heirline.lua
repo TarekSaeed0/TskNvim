@@ -26,7 +26,8 @@ return {
 			}
 		end,
 		config = function(_, opts)
-			vim.opt.foldcolumn = "auto"
+			vim.opt.foldcolumn = "1"
+			vim.opt.fillchars:append({ foldinner = " ", foldsep = " " })
 			vim.opt.showcmdloc = "statusline"
 
 			local heirline = require("heirline")

@@ -272,17 +272,28 @@ return {
 			})
 
 			if vim.env.TMUX and vim.fn.executable("tmux") == 1 then
-				local function is_tmux_status_bar_shown()
-					local object = vim.system({ "tmux", "show-option", "status" }, { text = true }):wait()
-					return object.code == 0 and object.stdout:match("on")
+				local function tmux_status()
+					local object = vim.system({ "tmux", "display-message", "-p", "#{status}" }, { text = true }):wait()
+					return object.code == 0 and vim.trim(object.stdout) or nil
 				end
 
+				local function is_tmux_status_bar_shown()
+					local status = tmux_status()
+					return status ~= nil and status ~= "off"
+				end
+
+				local shown_status = "on"
+
 				local function hide_tmux_status_bar()
+					local status = tmux_status()
+					if status and status ~= "off" then
+						shown_status = status
+					end
 					vim.system({ "tmux", "set", "status", "off" })
 				end
 
 				local function show_tmux_status_bar()
-					vim.system({ "tmux", "set", "status", "on" })
+					vim.system({ "tmux", "set", "status", shown_status })
 				end
 
 				Snacks.toggle.new({
@@ -332,11 +343,12 @@ return {
 						end
 
 						local router = require("noice.message.router")
-						if state then
-							router._routes = vim.tbl_filter(function(route)
-								return route ~= mute_route
-							end, router._routes)
-						else
+
+						router._routes = vim.tbl_filter(function(route)
+							return route ~= mute_route
+						end, router._routes)
+
+						if not state then
 							mute_route = router.add({
 								filter = {
 									any = {
@@ -440,6 +452,7 @@ return {
 				},
 			}
 
+			---@diagnostic disable-next-line: missing-parameter
 			math.randomseed()
 			local header = headers[math.random(#headers)]
 

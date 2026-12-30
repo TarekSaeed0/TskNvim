@@ -18,7 +18,7 @@ local formatters = {
 			name = "heirline_formatters_callback",
 		},
 		condition = function()
-			return LazyVim.is_loaded("conform.nvim") and #require("conform").list_formatters_for_buffer() ~= 0
+			return LazyVim.is_loaded("conform.nvim") and #require("conform").list_formatters() ~= 0
 		end,
 		update = { "BufEnter", "BufWritePre" },
 	},

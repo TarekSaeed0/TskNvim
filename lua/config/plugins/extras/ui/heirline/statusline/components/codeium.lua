@@ -10,7 +10,7 @@ local codeium = {
 		end
 	end,
 	hl = function(self)
-		if self.status == "waiting" then
+		if self.status.state == "waiting" then
 			return "DiagnosticWarn"
 		end
 	end,

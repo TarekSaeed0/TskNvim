@@ -56,6 +56,7 @@ return {
 
 			heirline.load_colors(setup_colors())
 			vim.api.nvim_create_autocmd("ColorScheme", {
+				group = vim.api.nvim_create_augroup("tsknvim_reload_statusline_colors", { clear = true }),
 				callback = function()
 					heirline_utils.on_colorscheme(setup_colors)
 				end,

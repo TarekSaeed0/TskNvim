@@ -31,6 +31,7 @@ return {
 			end
 			check()
 			vim.api.nvim_create_autocmd("DirChanged", {
+				group = vim.api.nvim_create_augroup("tsknvim_load_cmake_when_directory_has_cmakelists_txt", { clear = true }),
 				callback = function()
 					if not loaded then
 						check()

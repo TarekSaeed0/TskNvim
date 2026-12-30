@@ -1,3 +1,7 @@
+local function picker_preset()
+	return vim.o.columns / vim.o.lines >= 2.4 and "default" or "vertical"
+end
+
 return {
 	{
 		"lewis6991/gitsigns.nvim",
@@ -21,17 +25,13 @@ return {
 		opts = {
 			picker = {
 				layout = {
-					preset = function()
-						return vim.o.columns / vim.o.lines >= 2.4 and "default" or "vertical"
-					end,
+					preset = picker_preset,
 				},
 				sources = {
 					explorer = {
 						auto_close = true,
 						layout = {
-							preset = function()
-								return vim.o.columns / vim.o.lines >= 2.4 and "default" or "vertical"
-							end,
+							preset = picker_preset,
 							---@diagnostic disable-next-line: assign-type-mismatch
 							preview = true,
 							reverse = false,
@@ -103,6 +103,7 @@ return {
 		optional = true,
 		init = function()
 			vim.api.nvim_create_autocmd("FileType", {
+				group = vim.api.nvim_create_augroup("tsknvim_disable_signcolumn_in_grug_far_window", { clear = true }),
 				pattern = { "grug-far" },
 				callback = function()
 					vim.opt_local.signcolumn = "no"

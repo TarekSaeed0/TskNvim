@@ -9,8 +9,8 @@ local copilot = {
 		elseif status == "Warning" then
 			self.status = "error"
 		elseif
-			vim.b.copilot_suggestion_auto_trigger and require("copilot.config").suggestion.auto_trigger
-			or vim.b.copilot_suggestion_auto_trigger
+			not vim.g.ai_cmp
+			and not vim.F.if_nil(vim.b.copilot_suggestion_auto_trigger, require("copilot.config").suggestion.auto_trigger)
 		then
 			self.status = "sleep"
 		else

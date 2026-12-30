@@ -78,14 +78,7 @@ local statuscolumn = {
 		elseif vim.wo.signcolumn:match("no") then
 			self.signcolumn = false
 		else
-			local signs = vim.fn.sign_getplaced(vim.fn.bufname(), { group = "*" })
-			for _, sign in ipairs(signs) do
-				self.signcolumn = false
-				if #sign.signs > 0 then
-					self.signcolumn = true
-					break
-				end
-			end
+			self.signcolumn = #vim.api.nvim_buf_get_extmarks(0, -1, 0, -1, { type = "sign", limit = 1 }) > 0
 		end
 
 		return vim.wo.number or self.signcolumn

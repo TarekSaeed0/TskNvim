@@ -428,6 +428,11 @@ vim.api.nvim_create_user_command("CreateProject", function(opts)
 		return
 	end
 
+	if vim.fn.executable("file") == 0 then
+		vim.notify('"file" is required to create projects', vim.log.levels.ERROR, { title = opts.name })
+		return
+	end
+
 	print(('Creating project "%s" from %s project template\n'):format(path, template))
 
 	local success = create_project(path, templates_path .. "/" .. template, arguments)

@@ -7,6 +7,7 @@ return {
 	end,
 	init = function()
 		vim.api.nvim_create_autocmd("FileType", {
+			group = vim.api.nvim_create_augroup("tsknvim_enable_csv_view_in_csv_file", { clear = true }),
 			pattern = "csv",
 			callback = function()
 				vim.schedule(function()

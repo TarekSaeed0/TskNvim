@@ -2,6 +2,7 @@ local git = {
 	init = function(self)
 		if not rawget(self, "once") then
 			vim.api.nvim_create_autocmd("BufEnter", {
+				group = vim.api.nvim_create_augroup("tsknvim_refresh_git_status_on_buf_enter", { clear = true }),
 				callback = function()
 					self._win_cache = nil
 				end,

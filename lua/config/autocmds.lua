@@ -135,17 +135,19 @@ if not vim.g.tsknvim_performance then
 	})
 
 	vim.api.nvim_create_autocmd({ "WinEnter", "FocusGained" }, {
+		group = vim.api.nvim_create_augroup("tsknvim_show_cursorline_in_current_window", { clear = true }),
 		callback = function()
-			if vim.w.auto_cursorline then
+			if vim.w.cursorline_hidden then
 				vim.wo.cursorline = true
-				vim.w.auto_cursorline = nil
+				vim.w.cursorline_hidden = nil
 			end
 		end,
 	})
 	vim.api.nvim_create_autocmd({ "WinLeave", "FocusLost" }, {
+		group = vim.api.nvim_create_augroup("tsknvim_hide_cursorline_in_non_current_window", { clear = true }),
 		callback = function()
 			if vim.wo.cursorline then
-				vim.w.auto_cursorline = true
+				vim.w.cursorline_hidden = true
 				vim.wo.cursorline = false
 			end
 		end,
@@ -163,7 +165,10 @@ if not vim.g.tsknvim_performance then
 		vim.api.nvim_set_hl(0, "NormalFloat", { link = "NormalFloatC" })
 	end
 
-	vim.api.nvim_create_autocmd("ColorScheme", { callback = define_highlight_groups })
+	vim.api.nvim_create_autocmd("ColorScheme", {
+		group = vim.api.nvim_create_augroup("tsknvim_define_highlight_groups", { clear = true }),
+		callback = define_highlight_groups,
+	})
 	if vim.g.colors_name then
 		define_highlight_groups()
 	end

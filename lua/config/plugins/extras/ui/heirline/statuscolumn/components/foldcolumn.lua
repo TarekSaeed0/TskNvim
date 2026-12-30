@@ -5,30 +5,30 @@ local ffi = require("ffi")
 ffi.cdef([[
 	// https://github.com/neovim/neovim/blob/v0.13.0/src/nvim/pos_defs.h#L6
 	typedef int32_t tsknvim_linenr_T;
- 
+
 	// https://github.com/neovim/neovim/blob/v0.13.0/src/nvim/types_defs.h#L23
 	typedef int tsknvim_handle_T;
- 
+
 	// https://github.com/neovim/neovim/blob/v0.13.0/src/nvim/types_defs.h#L67
 	typedef struct tsknvim_window_S tsknvim_win_T;
- 
+
 	// REMOTE_TYPE(Window)
 	// https://github.com/neovim/neovim/blob/v0.13.0/src/nvim/api/private/defs.h#L87
 	typedef tsknvim_handle_T tsknvim_Window;
- 
+
 	// https://github.com/neovim/neovim/blob/v0.13.0/src/nvim/api/private/defs.h#L31-L35
 	typedef enum {
 		tsknvim_kErrorTypeNone = -1,
 		tsknvim_kErrorTypeException,
 		tsknvim_kErrorTypeValidation,
 	} tsknvim_ErrorType;
- 
+
 	// https://github.com/neovim/neovim/blob/v0.13.0/src/nvim/api/private/defs.h#L66-L69
 	typedef struct {
 		tsknvim_ErrorType type;
 		char *msg;
 	} tsknvim_Error;
- 
+
 	// https://github.com/neovim/neovim/blob/v0.13.0/src/nvim/fold_defs.h#L7-L13
 	typedef struct {
 		tsknvim_linenr_T fi_lnum;  ///< line number where fold starts
@@ -37,10 +37,10 @@ ffi.cdef([[
 		int fi_low_level;          ///< lowest fold level that starts in the same line
 		tsknvim_linenr_T fi_lines;
 	} tsknvim_foldinfo_T;
- 
+
 	// https://github.com/neovim/neovim/blob/v0.13.0/src/nvim/fold.c#L304
 	tsknvim_foldinfo_T tsknvim_fold_info(tsknvim_win_T *win, tsknvim_linenr_T lnum) __asm__("fold_info");
- 
+
 	// https://github.com/neovim/neovim/blob/v0.13.0/src/nvim/api/private/helpers.c#L279
 	tsknvim_win_T *tsknvim_find_window_by_handle(tsknvim_Window window, tsknvim_Error *err)
 		__asm__("find_window_by_handle");
@@ -88,9 +88,9 @@ local foldcolumn = {
 		end
 
 		if info.fi_lines > 0 then
-			return self.fold_open_icon .. " "
-		else
 			return self.fold_closed_icon .. " "
+		else
+			return self.fold_open_icon .. " "
 		end
 	end,
 	on_click = {
@@ -102,9 +102,9 @@ local foldcolumn = {
 			end
 
 			if info.fi_lines > 0 then
-				vim.fn.win_execute(minwid, ("noautocmd %dfoldclose"):format(line))
-			else
 				vim.fn.win_execute(minwid, ("noautocmd %dfoldopen"):format(line))
+			else
+				vim.fn.win_execute(minwid, ("noautocmd %dfoldclose"):format(line))
 			end
 		end,
 		name = "heirline_fold_callback",

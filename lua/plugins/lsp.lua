@@ -3,6 +3,7 @@ return {
 		"neovim/nvim-lspconfig",
 		init = function()
 			vim.api.nvim_create_autocmd("LspAttach", {
+				group = vim.api.nvim_create_augroup("tsknvim_enable_document_color", { clear = true }),
 				callback = function(args)
 					local bufnr = args.buf
 					if not vim.api.nvim_buf_is_valid(bufnr) then

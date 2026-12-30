@@ -1,6 +1,7 @@
 return {
 	{
 		"GCBallesteros/jupytext.nvim",
+		event = "BufReadCmd *.ipynb",
 		dependencies = {
 			"mason-org/mason.nvim",
 			optional = true,

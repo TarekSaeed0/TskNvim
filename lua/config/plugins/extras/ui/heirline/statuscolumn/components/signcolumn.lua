@@ -14,7 +14,7 @@ local signcolumn = {
 			if
 				sign
 				and sign.sign_text
-				and (not sign.sign_hl_group or not sign.sign_hl_group:match("^Dap"))
+				and (not sign.sign_name or not sign.sign_name:match("^Dap"))
 				and (not self.sign or (self.sign.priority < sign.priority))
 			then
 				self.sign = sign

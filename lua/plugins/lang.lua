@@ -26,7 +26,7 @@ return {
 	{
 		import = "lazyvim.plugins.extras.lang.python",
 		enabled = function()
-			return vim.fn.executable("python") == 1
+			return vim.fn.executable("python") == 1 or vim.fn.executable("python3") == 1
 		end,
 	},
 	{
